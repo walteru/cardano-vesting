@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitectura cardano-vesting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plano técnico claro, de equipo de ingeniería; sin adornos.
+   IDEA: mapa de red de transporte: piezas como estaciones, flechas como recorridos con nombre.
+   PICTURE: un diagrama SVG grande con las 3 zonas (navegador, red, build) y los dos recorridos lock/unlock.
+   COLOUR and TYPE: verde profundo #00463c en la primera pantalla, lima #e6f5c8, coral #ff6f59 para lo on-chain; Inter Tight + Inter.
+   LAYOUT: título y diagrama arriba a todo el ancho; abajo recorridos, reglas, tests y archivos en columnas. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#10201c,#e3ece8);--mute:light-dark(#4d615b,#9fb3ac);--rule:light-dark(#d5e0dc,#24352f);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--card:light-dark(#f4f8f6,#13211d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.hero{background:var(--green);color:#fff}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:700}
+.lede{color:var(--lime);max-width:68ch;margin:12px 0 26px;font-size:17px}
+figure{margin:0}
+.dia{width:100%;height:auto;display:block;color:#fff}
+figcaption{color:#cfe3dc;font-size:14px;margin-top:12px;max-width:80ch}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;font-size:14px;color:#cfe3dc}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:26px;height:0;border-top:2px solid #fff;display:inline-block}
+.sw.d{border-top-style:dashed;border-color:var(--lime)}
+.sw.c{border-color:var(--coral)}
+h2{font-size:28px;margin-bottom:18px}
+h3{font-size:18px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:20px 22px}
+ol{margin:0;padding-left:22px}ol li{margin:6px 0}
+.mute{color:var(--mute);font-size:14px}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;background:light-dark(#e8f0ec,#1b2c27);padding:1px 5px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+.ok{color:light-dark(#0b7a4b,#7fd8a8);font-weight:600;white-space:nowrap}
+.no{color:light-dark(#c0392b,#ff8a78);font-weight:600;white-space:nowrap}
+.tree{font:14px/1.7 ui-monospace,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0}
+.tree b{color:light-dark(#00463c,#a8e6c9)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<section class="band hero">
+<div class="wrap">
+<h1>cardano-vesting: el navegador arma y firma, la red valida</h1>
+<p class="lede">Tres zonas: la app en tu navegador (React + Mesh + wallet), la red Preprod (donde vive el contrato y los fondos) y el build de Aiken, que produce el script que comparten las dos.</p>
+
+<figure>
+<svg class="dia" viewBox="0 0 1100 580" role="img" aria-label="Diagrama: la UI llama a vesting.ts, que arma la transacción con Mesh leyendo datos de Koios; la wallet Lace firma y envía la transacción a Cardano Preprod, donde el validador decide si se puede gastar la UTxO bloqueada. El build de Aiken genera plutus.json, que importa la app y que define la dirección del contrato.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="al" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e6f5c8"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff6f59"/></marker>
+</defs>
+
+<g font-family="Inter, sans-serif" font-size="13" fill="currentColor">
+<!-- zonas -->
+<rect x="20" y="20" width="560" height="320" rx="14" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.35)" stroke-dasharray="4 4"/>
+<text x="36" y="44" font-weight="600" fill="#e6f5c8">NAVEGADOR · localhost:5179</text>
+<rect x="860" y="20" width="220" height="320" rx="14" fill="rgba(255,111,89,.10)" stroke="#ff6f59"/>
+<text x="876" y="44" font-weight="600" fill="#ff6f59">CARDANO PREPROD</text>
+<rect x="20" y="400" width="560" height="160" rx="14" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.35)" stroke-dasharray="4 4"/>
+<text x="36" y="424" font-weight="600" fill="#e6f5c8">BUILD · onchain/ (Aiken)</text>
+
+<!-- cajas navegador -->
+<g stroke="#fff" stroke-width="1.5">
+<rect x="50" y="70" width="210" height="72" rx="8" fill="#0b5c50"/>
+<rect x="50" y="230" width="210" height="72" rx="8" fill="#0b5c50"/>
+<rect x="340" y="230" width="210" height="72" rx="8" fill="#0b5c50"/>
+<rect x="340" y="70" width="210" height="72" rx="8" fill="#0b5c50"/>
+<rect x="640" y="230" width="180" height="72" rx="8" fill="#0b5c50"/>
+<rect x="50" y="460" width="170" height="72" rx="8" fill="#0b5c50"/>
+<rect x="370" y="460" width="170" height="72" rx="8" fill="#0b5c50"/>
+</g>
+<text x="155" y="101" text-anchor="middle" font-weight="600" font-size="15">UI React</text>
+<text x="155" y="122" text-anchor="middle" fill="#cfe3dc">App.tsx</text>
+<text x="155" y="261" text-anchor="middle" font-weight="600" font-size="15">Lógica off-chain</text>
+<text x="155" y="282" text-anchor="middle" fill="#cfe3dc">lib/vesting.ts</text>
+<text x="445" y="261" text-anchor="middle" font-weight="600" font-size="15">Mesh SDK</text>
+<text x="445" y="282" text-anchor="middle" fill="#cfe3dc">MeshTxBuilder</text>
+<text x="445" y="101" text-anchor="middle" font-weight="600" font-size="15">Wallet Lace</text>
+<text x="445" y="122" text-anchor="middle" fill="#cfe3dc">CIP-30 · tus claves</text>
+<text x="730" y="261" text-anchor="middle" font-weight="600" font-size="15">Koios</text>
+<text x="730" y="282" text-anchor="middle" fill="#cfe3dc">API pública, sin key</text>
+<text x="135" y="491" text-anchor="middle" font-weight="600" font-size="15">vesting.ak</text>
+<text x="135" y="512" text-anchor="middle" fill="#cfe3dc">validador + tests</text>
+<text x="455" y="491" text-anchor="middle" font-weight="600" font-size="15">plutus.json</text>
+<text x="455" y="512" text-anchor="middle" fill="#cfe3dc">script compilado</text>
+
+<!-- cajas cadena -->
+<g stroke="#ff6f59" stroke-width="1.5" fill="rgba(255,111,89,.18)">
+<rect x="880" y="70" width="180" height="96" rx="8"/>
+<rect x="880" y="222" width="180" height="96" rx="8"/>
+</g>
+<text x="970" y="98" text-anchor="middle" font-weight="600" font-size="15">UTxO bloqueada</text>
+<text x="970" y="120" text-anchor="middle" fill="#ffd9d2">tADA en la dirección</text>
+<text x="970" y="138" text-anchor="middle" fill="#ffd9d2">del contrato + datum</text>
+<text x="970" y="155" text-anchor="middle" fill="#ffd9d2" font-size="12">(fecha, dueño, benef.)</text>
+<text x="970" y="250" text-anchor="middle" font-weight="600" font-size="15">Validador</text>
+<text x="970" y="272" text-anchor="middle" fill="#ffd9d2">¿firmó el dueño? o</text>
+<text x="970" y="290" text-anchor="middle" fill="#ffd9d2">¿firmó benef. y ya</text>
+<text x="970" y="308" text-anchor="middle" fill="#ffd9d2">pasó la fecha?</text>
+
+<!-- flechas runtime -->
+<g stroke="#fff" stroke-width="1.6" fill="none" marker-end="url(#a)">
+<line x1="155" y1="142" x2="155" y2="226"/>
+<line x1="260" y1="266" x2="336" y2="266"/>
+<line x1="550" y1="258" x2="636" y2="258"/>
+<line x1="636" y1="282" x2="554" y2="282"/>
+<line x1="260" y1="106" x2="336" y2="106"/>
+<polyline points="876,150 730,150 730,226"/>
+</g>
+<text x="165" y="190" fill="#e6f5c8">lock / unlock</text>
+<text x="298" y="256" text-anchor="middle" fill="#e6f5c8">arma tx</text>
+<text x="593" y="248" text-anchor="middle" fill="#e6f5c8">UTxOs</text>
+<text x="593" y="300" text-anchor="middle" fill="#e6f5c8">datos</text>
+<text x="298" y="96" text-anchor="middle" fill="#e6f5c8">firma</text>
+<text x="803" y="142" text-anchor="middle" fill="#e6f5c8">indexa</text>
+
+<!-- envío a la red -->
+<line x1="550" y1="106" x2="876" y2="106" stroke="#ff6f59" stroke-width="2.2" marker-end="url(#ac)"/>
+<text x="710" y="96" text-anchor="middle" fill="#ff6f59" font-weight="600">envía tx firmada</text>
+<line x1="970" y1="218" x2="970" y2="170" stroke="#ff6f59" stroke-width="2.2" marker-end="url(#ac)"/>
+<text x="980" y="200" fill="#ff6f59" font-size="12" font-weight="600">valida el gasto</text>
+
+<!-- build time -->
+<g stroke="#e6f5c8" stroke-width="1.6" stroke-dasharray="6 5" fill="none" marker-end="url(#al)">
+<line x1="220" y1="496" x2="366" y2="496"/>
+<polyline points="455,460 455,372 155,372 155,306"/>
+<polyline points="540,496 970,496 970,322"/>
+</g>
+<text x="293" y="486" text-anchor="middle" fill="#e6f5c8">aiken build</text>
+<text x="305" y="364" text-anchor="middle" fill="#e6f5c8">import (CBOR + hash)</text>
+<text x="755" y="486" text-anchor="middle" fill="#e6f5c8">mismo script = misma dirección; va en la tx de retiro</text>
+</g>
+</svg>
+<figcaption>La app nunca toca tus claves: Mesh arma la transacción, Lace la firma y la envía, y es el validador en la red el que decide si los fondos se pueden mover. Las líneas punteadas pasan una sola vez, al compilar.</figcaption>
+<div class="legend"><span><i class="sw"></i>en ejecución, dentro del navegador</span><span><i class="sw c"></i>en la red</span><span><i class="sw d"></i>al compilar</span></div>
+</figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Los dos recorridos</h2>
+<div class="grid">
+<div class="card">
+<h3>Bloquear (lock)</h3>
+<ol>
+<li>En la UI cargás monto, beneficiario y fecha.</li>
+<li><code>buildLockTx</code> saca los <i>pubKeyHash</i> de las direcciones y arma el datum <code>{lock_until, owner, beneficiary}</code>.</li>
+<li>Mesh crea una salida a la dirección del contrato con ese datum <i>inline</i>, y elige qué UTxOs de tu wallet usar.</li>
+<li>Lace firma y envía. No se ejecuta ningún script: enviar fondos a un contrato siempre se puede.</li>
+</ol>
+</div>
+<div class="card">
+<h3>Retirar (unlock)</h3>
+<ol>
+<li>Koios devuelve las UTxOs del contrato; la app decodifica cada datum y ve si sos dueño o beneficiario.</li>
+<li><code>buildUnlockTx</code> gasta esa UTxO adjuntando el script, un redeemer vacío, tu firma declarada (<code>requiredSignerHash</code>) y colateral.</li>
+<li>Si sos beneficiario, agrega un rango de validez que empieza después de la fecha: es la única forma de "probar la hora".</li>
+<li>Mesh evalúa el script localmente antes de firmar: si el contrato dice que no, el error aparece acá y no gastás nada.</li>
+<li>Lace firma y envía; los nodos vuelven a ejecutar el validador.</li>
+</ol>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap grid">
+<div>
+<h2>Quién puede retirar</h2>
+<table class="stack">
+<thead><tr><th>Firma</th><th>Momento</th><th>Resultado</th></tr></thead>
+<tbody>
+<tr><td>Dueño</td><td>Cuando sea</td><td class="ok">Pasa</td></tr>
+<tr><td>Beneficiario</td><td>Rango que empieza después de la fecha</td><td class="ok">Pasa</td></tr>
+<tr><td>Beneficiario</td><td>Antes, justo en la fecha o sin rango</td><td class="no">Rechazada</td></tr>
+<tr><td>Cualquier otro</td><td>Cuando sea</td><td class="no">Rechazada</td></tr>
+</tbody>
+</table>
+<p class="mono mute">Cada fila es un test en Aiken y otro en TypeScript.</p>
+</div>
+<div>
+<h2>Tests por capa</h2>
+<table class="stack">
+<thead><tr><th>Capa</th><th>Comando</th><th>Qué cubre</th></tr></thead>
+<tbody>
+<tr><td>Contrato</td><td><code>npm run check</code></td><td>8 tests: reglas de arriba + property test de 100 casos</td></tr>
+<tr><td>Off-chain</td><td><code>npm test</code></td><td>8 tests: datum, tx de lock, retiros reales evaluados contra el script, rechazos aunque se salteen las guardas</td></tr>
+<tr><td>Testnet</td><td>a mano con Lace</td><td class="mute">Pendiente</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap grid">
+<div>
+<h2>Archivos</h2>
+<pre class="tree"><b>cardano-vesting/</b>
+├─ README.md          cómo correrlo
+├─ FRICCION.md        qué fue fácil / qué costó
+├─ docs/arquitectura.html   esta página
+├─ <b>onchain/</b>           Aiken 1.1.24 · Plutus V3
+│  ├─ aiken.toml      stdlib v4 + fuzz v3
+│  ├─ validators/vesting.ak
+│  └─ plutus.json     blueprint (CIP-57)
+└─ <b>app/</b>               React 19 + Vite + Mesh 1.9
+   ├─ vite.config.ts  polyfills de Node
+   └─ src/
+      ├─ App.tsx
+      ├─ plutus.json  copia (npm run sync-contract)
+      └─ lib/
+         ├─ vesting.ts
+         └─ vesting.test.ts</pre>
+</div>
+<div>
+<h2>Conceptos que toca</h2>
+<table>
+<tbody>
+<tr><td><b>UTxO</b></td><td>Los fondos son "billetes" con dueño, no saldos de cuenta. Bloquear = crear un billete en la dirección del contrato.</td></tr>
+<tr><td><b>Datum</b></td><td>Datos pegados al billete: la fecha y los dos <i>pubKeyHash</i>.</td></tr>
+<tr><td><b>Redeemer</b></td><td>Argumento al gastar. Acá vacío: la decisión depende de firmas y tiempo.</td></tr>
+<tr><td><b>Rango de validez</b></td><td>En Cardano no hay "ahora": la tx declara entre qué slots es válida y el nodo lo hace cumplir.</td></tr>
+<tr><td><b>Colateral</b></td><td>ADA que se pierde solo si el script falla en la red; por eso Mesh evalúa antes.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+</body>
+</html>

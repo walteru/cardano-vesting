@@ -1,0 +1,78 @@
+{
+  "preamble": {
+    "title": "walteru/vesting",
+    "description": "Aiken contracts for project 'walteru/vesting'",
+    "version": "0.0.0",
+    "plutusVersion": "v3",
+    "compiler": {
+      "name": "Aiken",
+      "version": "v1.1.24+bacbeb3"
+    },
+    "license": "Apache-2.0"
+  },
+  "validators": [
+    {
+      "title": "vesting.vesting.spend",
+      "datum": {
+        "title": "datum",
+        "schema": {
+          "$ref": "#/definitions/vesting~1VestingDatum"
+        }
+      },
+      "redeemer": {
+        "title": "_redeemer",
+        "schema": {
+          "$ref": "#/definitions/Data"
+        }
+      },
+      "compiledCode": "59016a01010029800aba2aba1aab9faab9eaab9dab9a48888896600264653001300700198039804000cdc3a400530070024888966002600460106ea800e2646644b30013370e900018059baa0018cc004c038c030dd5000c8c03cc0400064464660020026eb0c044c048c048c048c048c048c048c048c048c03cdd5001912cc00400629422b30013371e6eb8c04800400e2946266004004602600280710112444b300133001007375c6004601e6ea800e29462b300133001007375c602260246024601e6ea800e264646644b3001300c0028992cc004c034c04cdd51803980a1baa30163014375400b1337100040031337120040028090dd6980a98099baa0038acc004cdc3a400000514a114a2808901118081baa001375a602660226ea8014c048c040dd5180918081baa00130113012301230123012301230123012300f375400f14a0806900d22c8050c030004c030c034004c024dd5001c590070c01c004c00cdd5003c52689b2b200201",
+      "hash": "32c4687f538fd4e81211c3132b95a7279ddbdf66b55c6edfb19d09a6"
+    },
+    {
+      "title": "vesting.vesting.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "compiledCode": "59016a01010029800aba2aba1aab9faab9eaab9dab9a48888896600264653001300700198039804000cdc3a400530070024888966002600460106ea800e2646644b30013370e900018059baa0018cc004c038c030dd5000c8c03cc0400064464660020026eb0c044c048c048c048c048c048c048c048c048c03cdd5001912cc00400629422b30013371e6eb8c04800400e2946266004004602600280710112444b300133001007375c6004601e6ea800e29462b300133001007375c602260246024601e6ea800e264646644b3001300c0028992cc004c034c04cdd51803980a1baa30163014375400b1337100040031337120040028090dd6980a98099baa0038acc004cdc3a400000514a114a2808901118081baa001375a602660226ea8014c048c040dd5180918081baa00130113012301230123012301230123012300f375400f14a0806900d22c8050c030004c030c034004c024dd5001c590070c01c004c00cdd5003c52689b2b200201",
+      "hash": "32c4687f538fd4e81211c3132b95a7279ddbdf66b55c6edfb19d09a6"
+    }
+  ],
+  "definitions": {
+    "Data": {
+      "title": "Data",
+      "description": "Any Plutus data."
+    },
+    "Int": {
+      "dataType": "integer"
+    },
+    "aiken/crypto/VerificationKeyHash": {
+      "title": "VerificationKeyHash",
+      "dataType": "bytes"
+    },
+    "vesting/VestingDatum": {
+      "title": "VestingDatum",
+      "anyOf": [
+        {
+          "title": "VestingDatum",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "lock_until",
+              "description": "POSIX time en milisegundos.",
+              "$ref": "#/definitions/Int"
+            },
+            {
+              "title": "owner",
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            },
+            {
+              "title": "beneficiary",
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
