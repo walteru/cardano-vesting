@@ -1,5 +1,9 @@
 # cardano-vesting
 
+[![CI](https://github.com/walteru/cardano-vesting/actions/workflows/ci.yml/badge.svg)](https://github.com/walteru/cardano-vesting/actions/workflows/ci.yml)
+
+**Demo:** https://vesting.sincrodev.com (Preprod; necesitás Lace en Preprod con tADA y colateral) · **Probado en Preprod:** [transacciones](#probado-en-preprod)
+
 dApp de **vesting** en Cardano: bloqueás tADA en un smart contract a nombre de un
 beneficiario, que puede retirarlos recién después de una fecha límite. El dueño
 puede recuperarlos en cualquier momento.
