@@ -45,6 +45,8 @@ app/       src/lib/vesting.ts      off-chain: dirección, datum, lock / unlock
 
 ## Correrlo
 
+Requiere Node 22 (`nvm use` toma la versión de `.nvmrc`).
+
 ```bash
 cd onchain && npm i && npm run check     # 8 tests del contrato
 cd ../app  && npm i
