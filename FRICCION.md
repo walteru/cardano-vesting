@@ -34,6 +34,8 @@ al hackatón (donde se pide justamente contar qué fue fácil y qué costó).
 | 10 | Mesh / Vite | Hace falta `vite-plugin-node-polyfills` (Buffer, crypto…) y el bundle pesa ~1,8 MB gzip (Scalus + cardano-sdk). | Plugin; pendiente code-splitting. |
 | 11 | Cardano | Conceptos nuevos viniendo de web2: UTxO vs cuentas, datum/redeemer, colateral, `requiredSignerHash` (el script no ve la firma si no se declara), tiempo vía slots y rango de validez. | Este proyecto los cubre todos. |
 | 12 | Wallets | Para probar en testnet hacen falta wallet en Preprod + faucet (con captcha) + colateral configurado: 3 pasos manuales antes del primer "hola mundo". | — |
+| 13 | Mesh | `KoiosProvider.fetchAddressUTxOs` atrapa cualquier error y devuelve `[]`: un fallo de red se veía en la UI como "No hay fondos". Lo detectó una revisión de testing. | Fetcher propio (`lib/koios.ts`) que lanza `ChainReadError`; la UI muestra el error y "Reintentar". |
+| 14 | Red / CORS | Desde el navegador de la VDI, Koios fallaba por CORS (`MissingAllowOriginHeader`) aunque `curl` recibía el header: algo en la red lo quita. Combinado con #13, la app parecía andar. | Proxy de Vite `/koios` → Koios: same-origin, sin depender de CORS. |
 
 ## Pendiente antes del hackatón
 

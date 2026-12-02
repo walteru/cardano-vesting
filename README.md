@@ -7,7 +7,7 @@ puede recuperarlos en cualquier momento.
 - **On-chain:** [Aiken](https://aiken-lang.org) v1.1.24, Plutus V3, stdlib v4.
 - **Off-chain:** TypeScript + [Mesh SDK](https://meshjs.dev) 1.9 (`MeshTxBuilder`).
 - **Frontend:** React 19 + Vite, wallet CIP-30 (Lace, Eternl…).
-- **Chain data:** [Koios](https://koios.rest) público, sin API key.
+- **Chain data:** [Koios](https://koios.rest) público, sin API key, vía proxy de Vite (`/koios`) para no depender de CORS.
 - **Red:** Preprod (testnet).
 
 Diagrama de arquitectura: [`docs/arquitectura.html`](docs/arquitectura.html).
@@ -67,6 +67,10 @@ colateral (5 ADA) en la wallet.
 |---|---|
 | Aiken | dueño antes del plazo ✔ · beneficiario después ✔ · beneficiario antes ✘ · justo en el plazo ✘ · sin rango de validez ✘ · tercero ✘ · sin datum ✘ · property: cualquier rango posterior ✔ (100 casos) |
 | TypeScript | datum CBOR ida y vuelta · tx de lock · unlock dueño / beneficiario (el script se **evalúa** localmente) · guardas off-chain · el script rechaza al beneficiario sin rango y a un tercero aunque se salteen las guardas |
+
+## Licencia
+
+[MIT](LICENSE).
 
 ## Developer Experience
 

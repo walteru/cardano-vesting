@@ -11,11 +11,19 @@ import {
   type Chain,
   type LockedUtxo,
 } from "./lib/vesting";
+import { koiosUtxoFetcher } from "./lib/koios";
 import "./App.css";
 
-// Koios público: no requiere API key (con límite de pedidos).
-const koios = new KoiosProvider(NETWORK, undefined as unknown as string);
-const chain: Chain = { fetcher: koios, submitter: koios };
+// Koios público (sin API key) a través del proxy de Vite: ver vite.config.ts.
+// VITE_KOIOS_URL permite apuntar a otro endpoint al desplegar.
+const KOIOS_URL: string =
+  import.meta.env.VITE_KOIOS_URL ?? `${window.location.origin}/koios`;
+const koios = new KoiosProvider(KOIOS_URL);
+const chain: Chain = {
+  fetcher: koios,
+  submitter: koios,
+  fetchAddressUtxos: koiosUtxoFetcher(KOIOS_URL),
+};
 
 const explorer = (tx: string) => `https://${NETWORK}.cardanoscan.io/transaction/${tx}`;
 const short = (s: string, n = 8) => (s.length > 2 * n ? `${s.slice(0, n)}…${s.slice(-n)}` : s);
@@ -36,6 +44,8 @@ export default function App() {
   const [wallet, setWallet] = useState<BrowserWallet | null>(null);
   const [address, setAddress] = useState("");
   const [locked, setLocked] = useState<LockedUtxo[]>([]);
+  const [loadState, setLoadState] = useState<"loading" | "ok" | "error">("loading");
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<Log[]>([]);
   const [now, setNow] = useState(Date.now());
@@ -54,10 +64,14 @@ export default function App() {
   }, []);
 
   const refresh = useCallback(async () => {
+    setLoadState("loading");
     try {
       setLocked(await fetchLocked(chain));
+      setLoadState("ok");
     } catch (e) {
-      push({ kind: "err", text: `No se pudo leer el contrato: ${(e as Error).message}` });
+      // No se vacía `locked`: si había datos, se siguen mostrando como último estado conocido.
+      setLoadError((e as Error).message);
+      setLoadState("error");
     }
   }, []);
 
@@ -189,11 +203,21 @@ export default function App() {
       <section className="card">
         <div className="row between">
           <h2>3 · Fondos en el contrato</h2>
-          <button onClick={refresh} disabled={busy}>
-            Actualizar
+          <button onClick={refresh} disabled={busy || loadState === "loading"}>
+            {loadState === "loading" ? "Consultando…" : "Actualizar"}
           </button>
         </div>
-        {locked.length === 0 && <p className="small">No hay fondos bloqueados.</p>}
+        {loadState === "error" && (
+          <div className="alert" role="alert">
+            <span>
+              No se pudo leer el contrato: {loadError}
+              {locked.length > 0 && " · mostrando el último estado conocido"}
+            </span>
+            <button onClick={refresh}>Reintentar</button>
+          </div>
+        )}
+        {loadState === "loading" && locked.length === 0 && <p className="small">Consultando la red…</p>}
+        {loadState === "ok" && locked.length === 0 && <p className="small">No hay fondos bloqueados.</p>}
         <ul className="list">
           {locked.map((l) => {
             const role = pkh ? roleOf(l.datum, pkh) : "none";

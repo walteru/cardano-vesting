@@ -93,6 +93,11 @@ export type Chain = {
   submitter?: ISubmitter;
   /** Si se omite, Mesh evalúa los scripts localmente. */
   evaluator?: IEvaluator;
+  /**
+   * Lectura de UTxOs de una dirección que lanza error si falla. Si se omite se
+   * usa `fetcher.fetchAddressUTxOs`, que en KoiosProvider devuelve [] ante errores.
+   */
+  fetchAddressUtxos?: (address: string) => Promise<UTxO[]>;
 };
 
 const newBuilder = (chain: Chain) =>
@@ -108,7 +113,9 @@ const newBuilder = (chain: Chain) =>
 export type LockedUtxo = { utxo: UTxO; datum: VestingDatum; lovelace: bigint };
 
 export async function fetchLocked(chain: Chain): Promise<LockedUtxo[]> {
-  const utxos = await chain.fetcher.fetchAddressUTxOs(scriptAddress);
+  const utxos = chain.fetchAddressUtxos
+    ? await chain.fetchAddressUtxos(scriptAddress)
+    : await chain.fetcher.fetchAddressUTxOs(scriptAddress);
   return utxos.flatMap((utxo) => {
     const datum = parseDatum(utxo.output.plutusData);
     if (!datum) return []; // UTxOs ajenas o mal formadas: se ignoran
