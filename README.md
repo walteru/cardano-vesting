@@ -57,7 +57,7 @@ Requiere Node 22 (`nvm use` toma la versión de `.nvmrc`).
 cd onchain && npm i && npm run check     # 8 tests del contrato
 cd ../app  && npm i
 npm run sync-contract                    # aiken build + copia plutus.json
-npm test                                 # 8 tests off-chain
+npm test                                 # 18 tests off-chain
 npm run dev
 ```
 
@@ -70,7 +70,8 @@ colateral (5 ADA) en la wallet.
 | Capa | Qué se prueba |
 |---|---|
 | Aiken | dueño antes del plazo ✔ · beneficiario después ✔ · beneficiario antes ✘ · justo en el plazo ✘ · sin rango de validez ✘ · tercero ✘ · sin datum ✘ · property: cualquier rango posterior ✔ (100 casos) |
-| TypeScript | datum CBOR ida y vuelta · tx de lock · unlock dueño / beneficiario (el script se **evalúa** localmente) · guardas off-chain · el script rechaza al beneficiario sin rango y a un tercero aunque se salteen las guardas |
+| TypeScript (vesting) | elección de colateral · datum CBOR ida y vuelta · tx de lock · unlock dueño / beneficiario (el script se **evalúa** localmente) · guardas off-chain · el script rechaza al beneficiario sin rango y a un tercero aunque se salteen las guardas |
+| TypeScript (Koios) | mapeo de la respuesta a UTxO de Mesh · dirección sin UTxOs · error HTTP, sin red o respuesta inválida lanzan `ChainReadError` · lectura del datum bloqueado · el error se propaga en vez de mostrarse como "sin fondos" |
 
 ## Probado en Preprod
 
