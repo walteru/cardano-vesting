@@ -68,6 +68,23 @@ colateral (5 ADA) en la wallet.
 | Aiken | dueño antes del plazo ✔ · beneficiario después ✔ · beneficiario antes ✘ · justo en el plazo ✘ · sin rango de validez ✘ · tercero ✘ · sin datum ✘ · property: cualquier rango posterior ✔ (100 casos) |
 | TypeScript | datum CBOR ida y vuelta · tx de lock · unlock dueño / beneficiario (el script se **evalúa** localmente) · guardas off-chain · el script rechaza al beneficiario sin rango y a un tercero aunque se salteen las guardas |
 
+## Probado en Preprod
+
+Flujo completo con dos cuentas de Lace (A = dueño, B = beneficiario), 2 de diciembre de 2026:
+
+| # | Qué | Quién | Transacción |
+|---|---|---|---|
+| 1 | Bloquea 5 tADA, plazo 00:28 (ART) | A | [`605627a4…`](https://preprod.cardanoscan.io/transaction/605627a4770801a4bd4be81a6470bd7700ac38aa8078cb19f84a59924da7324a) |
+| 2 | Retira **después** del plazo (validez desde 00:33) | B | [`2618c02d…`](https://preprod.cardanoscan.io/transaction/2618c02ddddca67450419ba0e1c067d615aa0f1bd2807a4b3237c7f625c7cdd6) |
+| 3 | Bloquea 5 tADA, plazo 01:15 | A | [`95a28485…`](https://preprod.cardanoscan.io/transaction/95a28485466d9ed4c378e090679f75fb67f57e8542a7f6127848b86e4c0b0846) |
+| 4 | B **no puede** retirar antes del plazo: botón deshabilitado | B | [captura](docs/preprod/beneficiario-antes-del-plazo.png) |
+| 5 | Retira **antes** del plazo (00:45) | A | [`7ec82f07…`](https://preprod.cardanoscan.io/transaction/7ec82f07aacd46439c2567813e603c93fbca449ed1e14dcb2c6ab368a2d42d62) |
+
+- Script: `32c4687f538fd4e81211c3132b95a7279ddbdf66b55c6edfb19d09a6` (mismo hash que `plutus.json`).
+- En los retiros el colateral no se cobró: el validador aprobó en la red.
+- Costo de ejecución: beneficiario 44.520 mem / 15,3 M CPU; dueño 22.156 mem / 6,9 M CPU (cortocircuito del `or`).
+- Que el contrato rechace al beneficiario antes del plazo **aunque se saltee la UI** está cubierto por tests (Aiken y TypeScript).
+
 ## Licencia
 
 [MIT](LICENSE).

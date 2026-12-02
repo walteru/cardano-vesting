@@ -36,10 +36,12 @@ al hackatón (donde se pide justamente contar qué fue fácil y qué costó).
 | 12 | Wallets | Para probar en testnet hacen falta wallet en Preprod + faucet (con captcha) + colateral configurado: 3 pasos manuales antes del primer "hola mundo". | — |
 | 13 | Mesh | `KoiosProvider.fetchAddressUTxOs` atrapa cualquier error y devuelve `[]`: un fallo de red se veía en la UI como "No hay fondos". Lo detectó una revisión de testing. | Fetcher propio (`lib/koios.ts`) que lanza `ChainReadError`; la UI muestra el error y "Reintentar". |
 | 14 | Red / CORS | Desde el navegador de la VDI, Koios fallaba por CORS (`MissingAllowOriginHeader`) aunque `curl` recibía el header: algo en la red lo quita. Combinado con #13, la app parecía andar. | Proxy de Vite `/koios` → Koios: same-origin, sin depender de CORS. |
+| 15 | Lace | Tras cambiar de cuenta y volver a autorizar la dApp, `getCollateral()` (CIP-30) devolvió `[]` para la cuenta A aunque su UTxO de colateral seguía en la cadena. Además, la pantalla de colateral se quedó con el spinner aunque la tx ya estaba confirmada. | Si la wallet no informa colateral, la app elige una UTxO propia solo-ADA ≥ 5 ADA (`pickCollateral`). |
+| 16 | Lace | La dApp queda autorizada para una cuenta: cambiar de cuenta en Lace no cambia la cuenta conectada. Hay que quitar la dApp de "DApps Autorizadas" y reconectar. | Documentado; pendiente escuchar el cambio de cuenta. |
 
 ## Pendiente antes del hackatón
 
-- [ ] Probar lock/unlock end-to-end en Preprod con Lace.
+- [x] Probar lock/unlock end-to-end en Preprod con Lace (ver README).
 - [ ] Reescribir `vesting.ts` con el `TxBuilder` nuevo de Mesh.
 - [ ] Probar Lucid Evolution como alternativa a Mesh.
 - [ ] Minting policy (tokens/NFT) en Aiken.

@@ -181,8 +181,13 @@ export async function buildUnlockTx(
   const role = roleOf(locked.datum, pkh);
   if (role === "none") throw new Error("Esta wallet no es dueña ni beneficiaria");
 
-  const [collateral] = await wallet.getCollateral();
-  if (!collateral) throw new Error("La wallet no tiene colateral configurado (5 ADA)");
+  const walletUtxos = await wallet.getUtxos();
+  const collateral = await resolveCollateral(wallet, walletUtxos);
+  const sameRef = (u: UTxO) =>
+    u.input.txHash === collateral.input.txHash &&
+    u.input.outputIndex === collateral.input.outputIndex;
+  // No usar la UTxO de colateral también como input, si hay otras.
+  const spendable = walletUtxos.filter((u) => !sameRef(u));
 
   const { input, output } = locked.utxo;
   let tx = newBuilder(chain)
@@ -206,6 +211,36 @@ export async function buildUnlockTx(
 
   return tx
     .changeAddress(changeAddress)
-    .selectUtxosFrom(await wallet.getUtxos())
+    .selectUtxosFrom(spendable.length ? spendable : walletUtxos)
     .complete();
+}
+
+// ---------------------------------------------------------- Colateral -----
+
+const MIN_COLLATERAL = 5_000_000n;
+
+const lovelaceOf = (u: UTxO) =>
+  BigInt(u.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0");
+
+/**
+ * UTxO apta como colateral: solo ADA (sin tokens) y al menos 5 ADA.
+ * Elige la más chica para no inmovilizar fondos de más.
+ */
+export function pickCollateral(utxos: UTxO[]): UTxO | undefined {
+  return utxos
+    .filter((u) => u.output.amount.every((a) => a.unit === "lovelace"))
+    .filter((u) => lovelaceOf(u) >= MIN_COLLATERAL)
+    .sort((a, b) => (lovelaceOf(a) < lovelaceOf(b) ? -1 : lovelaceOf(a) > lovelaceOf(b) ? 1 : 0))[0];
+}
+
+/**
+ * Colateral informado por la wallet (CIP-30) o, si no informa ninguno, una
+ * UTxO apta de la propia wallet. Algunas wallets (Lace, tras cambiar de
+ * cuenta) devuelven [] aunque el colateral exista.
+ */
+async function resolveCollateral(wallet: WalletLike, utxos: UTxO[]): Promise<UTxO> {
+  const fromWallet = await wallet.getCollateral().catch(() => [] as UTxO[]);
+  const c = fromWallet[0] ?? pickCollateral(utxos);
+  if (!c) throw new Error("No hay colateral: hace falta una UTxO de al menos 5 tADA sin tokens");
+  return c;
 }

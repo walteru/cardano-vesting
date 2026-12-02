@@ -9,6 +9,7 @@ import {
   buildUnlockTx,
   fetchLocked,
   parseDatum,
+  pickCollateral,
   pubKeyHashOf,
   script,
   scriptAddress,
@@ -80,6 +81,25 @@ beforeAll(async () => {
   stranger = await makeWallet(3);
 });
 
+describe("pickCollateral", () => {
+  const u = (i: number, amount: { unit: string; quantity: string }[]): UTxO => ({
+    input: { txHash: hex(500 + i), outputIndex: 0 },
+    output: { address: "addr_test", amount },
+  });
+  it("elige la UTxO solo-ADA más chica que alcance 5 ADA", () => {
+    const utxos = [
+      u(1, ada(100)),
+      u(2, ada(3)),
+      u(3, [...ada(5), { unit: "ab".repeat(28), quantity: "1" }]),
+      u(4, ada(6)),
+    ];
+    expect(pickCollateral(utxos)?.input.txHash).toBe(hex(504));
+  });
+  it("sin UTxO apta devuelve undefined", () => {
+    expect(pickCollateral([u(1, ada(2))])).toBeUndefined();
+  });
+});
+
 describe("datum", () => {
   it("ida y vuelta CBOR", () => {
     const d = { lockUntil: FUTURE, owner: owner.pkh, beneficiary: beneficiary.pkh };
@@ -123,6 +143,12 @@ describe("unlock", () => {
     await expect(buildUnlockTx(chainWith([d]), beneficiary.wallet, l, NOW)).rejects.toThrow(
       /plazo/,
     );
+  });
+
+  it("sin colateral informado por la wallet usa una UTxO apta propia", async () => {
+    const l = await locked({ lockUntil: FUTURE, owner: owner.pkh, beneficiary: beneficiary.pkh });
+    const noColl: WalletLike = { ...owner.wallet, getCollateral: async () => [] };
+    await expect(buildUnlockTx(chainWith([l.datum]), noColl, l, NOW)).resolves.toMatch(/^[0-9a-f]+$/);
   });
 
   it("tercero no puede (guarda off-chain)", async () => {
