@@ -11,6 +11,7 @@ puede recuperarlos en cualquier momento.
 - **Red:** Preprod (testnet).
 
 Diagrama de arquitectura: [`docs/arquitectura.html`](docs/arquitectura.html).
+Viniendo de Ethereum: [`docs/ethereum-vs-cardano.md`](docs/ethereum-vs-cardano.md).
 
 ## El contrato
 
@@ -38,6 +39,7 @@ nadie puede "adelantar el reloj".
 onchain/   validators/vesting.ak   contrato + tests (unitarios y property-based)
            plutus.json             blueprint compilado (CIP-57)
 docs/      arquitectura.html       diagrama de las partes
+           ethereum-vs-cardano.md  comparación con una dApp Solidity
 app/       src/lib/vesting.ts      off-chain: dirección, datum, lock / unlock
            src/lib/vesting.test.ts e2e offline: arma txs reales y evalúa el script
            src/App.tsx             UI
